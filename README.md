@@ -2,6 +2,8 @@
 
 用一个命令在本机部署一个 Hugging Face 因果语言模型。支持 Python 调用、原生 HTTP 生成、OpenAI 风格的文本补全和聊天，以及 SSE 流式输出。独立项目，无需安装 SGLang。
 
+[源码教程 · 跟踪一次推理](docs/tutorials/README.md) · [逐轮观察示例](examples/trace_decode.py)
+
 ## 启动
 
 建议使用 Python 3.12 和独立虚拟环境。在仓库根目录执行以下 PowerShell 命令。
