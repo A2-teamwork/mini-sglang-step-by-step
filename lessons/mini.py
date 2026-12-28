@@ -132,6 +132,40 @@ class Mini:
         return [self.tokenizer.decode(row, skip_special_tokens=True)
                 for row in tokens]
 
+    @torch.inference_mode()
+    def generate_batch_until_eos(self, prompts, count=4):
+        """Track per-row completion while retaining a rectangular batch."""
+        if not prompts or any(not prompt.strip() for prompt in prompts):
+            raise ValueError("prompts must be a non-empty list of non-empty strings")
+        if not 1 <= count <= 256:
+            raise ValueError("count must be between 1 and 256")
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.tokenizer.padding_side = "left"
+        batch = self.tokenizer(prompts, padding=True, return_tensors="pt")
+        input_ids, mask = batch.input_ids, batch.attention_mask
+        cache = None
+        generated = [[] for _ in prompts]
+        finished = torch.zeros(len(prompts), dtype=torch.bool)
+        eos = self.model.generation_config.eos_token_id
+        stops = set(eos if isinstance(eos, list) else [eos])
+        for _ in range(count):
+            out = self.model(input_ids=input_ids, attention_mask=mask,
+                             past_key_values=cache, use_cache=True)
+            cache = out.past_key_values
+            next_ids = out.logits[:, -1].argmax(dim=-1)
+            for row, token in enumerate(next_ids.tolist()):
+                if not finished[row] and token not in stops:
+                    generated[row].append(token)
+                elif token in stops:
+                    finished[row] = True
+            if finished.all():
+                break
+            input_ids = next_ids.masked_fill(finished, self.tokenizer.pad_token_id).unsqueeze(1)
+            mask = torch.cat([mask, (~finished).to(mask.dtype).unsqueeze(1)], dim=1)
+        return [self.tokenizer.decode(tokens, skip_special_tokens=True)
+                for tokens in generated]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"

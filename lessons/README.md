@@ -213,3 +213,17 @@ python -m pytest -q
 测试同时核对缓存 batch 的文本结果和静态 batch 一致，并用 forward hook 验证输入宽度为 `5、1、1、1`。当前 batch 仍要求所有请求使用相同生成步数，尚未实现完成请求提前释放和连续加入。
 
 实测 Windows CPU、本地 SmolLM，专项 11 通过，全量 16 通过。
+
+## v0.4.2 · 批量请求完成状态
+
+**问题**。静态 batch 假设所有请求生成相同步数，某一行遇到 EOS 后仍会继续计算。新增 `generate_batch_until_eos`，为每行维护 finished 状态和独立 token 列表。命中 EOS 的行停止追加文本，其他行继续运行到结束或预算上限。
+
+~~~powershell
+git diff v0.4.1 v0.4.2 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+当前仍使用矩形 batch，完成行会用 pad token 占位，因此还没有真正释放计算槽位。这个限制会在 scheduler 章节解决。
+
+实测 Windows CPU、本地 SmolLM，专项 12 通过，全量 17 通过。
