@@ -83,6 +83,30 @@ class Mini:
             previous = self.tokenizer.decode(pieces[:-1], skip_special_tokens=True)
             yield text[len(previous):]
 
+    @torch.inference_mode()
+    def generate_batch(self, prompts, count=4):
+        """Decode equal-length requests together without a KV cache yet."""
+        if not prompts or any(not prompt.strip() for prompt in prompts):
+            raise ValueError("prompts must be a non-empty list of non-empty strings")
+        if not 1 <= count <= 256:
+            raise ValueError("count must be between 1 and 256")
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.tokenizer.padding_side = "left"
+        batch = self.tokenizer(prompts, padding=True, return_tensors="pt")
+        input_ids = batch.input_ids
+        attention_mask = batch.attention_mask
+        start = input_ids.shape[1]
+        for _ in range(count):
+            logits = self.model(input_ids=input_ids,
+                                attention_mask=attention_mask).logits[:, -1]
+            token = logits.argmax(dim=-1, keepdim=True)
+            input_ids = torch.cat([input_ids, token], dim=1)
+            attention_mask = torch.cat([attention_mask,
+                                        torch.ones_like(token)], dim=1)
+        return [self.tokenizer.decode(row[start:], skip_special_tokens=True)
+                for row in input_ids]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"

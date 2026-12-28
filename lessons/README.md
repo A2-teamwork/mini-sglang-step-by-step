@@ -185,3 +185,17 @@ python -m pytest -q
 本版本只实现非流式文本补全，模型名暂时固定为 `local`，不包含 chat 模板、usage 或完整 OpenAI 错误格式。
 
 实测 Windows CPU、本地 SmolLM，专项 9 通过，全量 14 通过。
+
+## v0.4.0 · 静态批处理
+
+**问题**。前面的接口一次只接收一个 prompt，无法把多个请求交给同一次模型 forward。新增 `generate_batch`，左侧 padding 后把多个序列组成 `[batch, sequence]` 张量，每轮一次性取出每一行的最后位置 logits。
+
+~~~powershell
+git diff v0.3.4 v0.4.0 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+本版本是静态批处理。所有请求使用相同生成步数，暂不做请求加入、完成即释放或 KV Cache 复用。为了保证可读性，每轮仍重算完整序列，下一课再把缓存接入 batch。
+
+实测 Windows CPU、本地 SmolLM，专项 10 通过，全量 15 通过。

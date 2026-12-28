@@ -117,3 +117,12 @@ def test_openai_completion(mini):
         result = client.post("/v1/completions", json=body)
         assert result.status_code == 200
         assert result.json()["choices"][0]["text"] == mini.generate(PROMPT, 4, top_k=1)
+
+
+def test_static_batch(mini):
+    prompts = [PROMPT, "The largest planet is"]
+    actual = mini.generate_batch(prompts, 4)
+    expected = [mini.generate(prompt, 4) for prompt in prompts]
+    assert actual == expected
+    with pytest.raises(ValueError):
+        mini.generate_batch([], 4)
