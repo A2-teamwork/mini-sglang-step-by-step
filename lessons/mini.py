@@ -38,9 +38,23 @@ class Mini:
             ids = out.logits[:, -1].argmax(dim=-1, keepdim=True)
             yield ids.item()
 
+
+    def generate(self, prompt, count=4):
+        if not 1 <= count <= 256:
+            raise ValueError("count must be between 1 and 256")
+        eos = self.model.generation_config.eos_token_id
+        stops = eos if isinstance(eos, list) else [eos]
+        tokens = []
+        for token in self.cached(prompt, count):
+            if token in stops:
+                break
+            tokens.append(token)
+        return self.tokenizer.decode(tokens, skip_special_tokens=True)
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
     print("prompt ids:", mini.encode(prompt).tolist())
     print("greedy ids:", mini.greedy(prompt, 4).tolist())
     print("cached ids:", list(mini.cached(prompt, 4)))
+    print("completion:", repr(mini.generate(prompt)))
