@@ -48,6 +48,17 @@ python -m pytest -q
 
 专项 21 通过，全量 26 通过。`BlockPool` 仍是 CPU 资源模型，不保存真实 K/V 张量。异常请求新增 `FAILED` 状态，失败信息保存在 `Request.error`，旧的成功和取消入口保持兼容。
 
+## v0.6.2 · 为 block 分配增加 CPU 页表
+
+**问题**。v0.6.1 只知道请求拥有哪些 block，无法回答某个逻辑 token 应写入哪个物理页。`PageTable` 用 `slot(token_index)` 把逻辑位置映射为 `(block, offset)`，这就是 paged KV cache 的最小可运行模型。
+
+~~~powershell
+python -m pytest -q tests/test_lessons.py -k "block_pool or page_table or scheduler"
+python -m pytest -q
+~~~
+
+专项 22 通过，全量 27 通过。页表只保存整数映射，不包含 K/V tensor、attention kernel 或并发锁。
+
 
 
 ## v0.2.0 · 加载模型与分词

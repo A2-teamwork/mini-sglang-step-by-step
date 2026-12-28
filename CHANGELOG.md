@@ -22,3 +22,4 @@
 - v0.5.4（前版 v0.5.3）增加 active 行动态 batch 参考实现，并修复不同长度 prompt 的 padding 对齐。专项 17 通过，全量 22 通过。尚未复用 KV Cache。
 - v0.6.0（前版 v0.5.4）增加 KV Cache BlockPool 分配与释放模型。专项 18 通过，全量 23 通过。尚未存储真实 K/V 张量。
 - v0.6.1（前版 v0.6.0）将 BlockPool 生命周期绑定到 Scheduler Request，提交时预留，取消、完成和异常时释放。专项 21 通过，全量 26 通过。`BlockPool` 仍不存储真实 K/V 张量。 [教程](lessons/README.md)
+- v0.6.2（前版 v0.6.1）增加 CPU 参考页表，将逻辑 token 映射到 block 和 offset。专项 22 通过，全量 27 通过。尚未存储真实 K/V 或实现 attention kernel。 [教程](lessons/README.md)

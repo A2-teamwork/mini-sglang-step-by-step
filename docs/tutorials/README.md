@@ -158,3 +158,7 @@ python -m pytest -q
 ```
 
 Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 block 仍是资源计数模型，不保存真实 K/V 张量，也未验证 CUDA、分页 attention 或吞吐性能。
+
+## mini-sglang-step-by-step v0.6.2
+
+`BlockPool.page_table(request_id)` 返回 CPU 参考页表，`slot(i)` 将逻辑 token 映射到物理 block 和页内偏移。专项 1 个页表测试通过，全量 27 通过。该版本没有真实 K/V 存储和分页 attention kernel。

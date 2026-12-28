@@ -212,6 +212,22 @@ def test_block_pool():
         pool.release(10)
 
 
+def test_page_table_maps_logical_tokens_to_slots():
+    from lessons.kv_manager import BlockPool
+    pool = BlockPool(block_count=3, tokens_per_block=4)
+    allocation = pool.reserve(7, 9)
+    table = pool.page_table(7)
+    assert [(slot.block, slot.offset) for slot in table.slots(6)] == [
+        (allocation.blocks[0], 0), (allocation.blocks[0], 1),
+        (allocation.blocks[0], 2), (allocation.blocks[0], 3),
+        (allocation.blocks[1], 0), (allocation.blocks[1], 1)]
+    with pytest.raises(IndexError):
+        table.slot(12)
+    pool.release(7)
+    with pytest.raises(KeyError):
+        pool.page_table(7)
+
+
 def test_scheduler_releases_blocks_on_cancel_and_finish(mini):
     from lessons.kv_manager import BlockPool
     from lessons.scheduler import Scheduler, State
