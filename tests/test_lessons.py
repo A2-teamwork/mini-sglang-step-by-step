@@ -147,3 +147,17 @@ def test_batch_completion_lifecycle(mini):
     assert mini.generate_batch_until_eos(prompts, 4) == mini.generate_batch_cached(prompts, 4)
     with pytest.raises(ValueError):
         mini.generate_batch_until_eos([PROMPT, ""], 4)
+
+
+def test_scheduler_lifecycle(mini):
+    from lessons.scheduler import Scheduler, State
+    scheduler = Scheduler(mini)
+    first = scheduler.submit(PROMPT, 4)
+    cancelled = scheduler.submit("The largest planet is", 4)
+    assert scheduler.cancel(cancelled.request_id)
+    requests = scheduler.run()
+    assert [(r.state, r.text) for r in requests] == [
+        (State.FINISHED, mini.generate(PROMPT, 4)),
+        (State.CANCELLED, ""),
+    ]
+    assert not scheduler.cancel(first.request_id)
