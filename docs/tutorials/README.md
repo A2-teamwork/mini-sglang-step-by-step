@@ -174,3 +174,7 @@ Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 bl
 ## mini-sglang-step-by-step v0.9.0
 
 `Scheduler.run_continuous(max_batch_size)` 按上限分轮执行动态 batch，并在完成或失败后释放请求资源。专项调度测试通过，全量 30 通过。尚未实现异步 token 级 continuous batching。
+
+## mini-sglang-step-by-step v0.10.0
+
+新增 `/v1/chat/completions`，支持角色消息拼接并返回 assistant message。OpenAI 相关专项通过，全量 31 通过。当前使用简单文本格式，未调用模型自带 chat template。

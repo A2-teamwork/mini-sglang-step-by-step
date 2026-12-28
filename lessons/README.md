@@ -92,6 +92,17 @@ python -m pytest -q
 
 专项 25 通过，全量 30 通过。当前仍是串行轮次，没有真正 token 级交错、请求中途网络接入或异步 worker。
 
+## v0.10.0 · 最小 OpenAI Chat Completions
+
+**问题**。v0.3.4 只有文本补全，聊天客户端无法发送角色消息。新增 `/v1/chat/completions`，校验 system/user/assistant 消息，将它们转换成教学用 prompt，再复用同一生成器并返回 assistant message。
+
+~~~powershell
+python -m pytest -q tests/test_lessons.py -k "openai"
+python -m pytest -q
+~~~
+
+专项 26 通过，全量 31 通过。尚未实现模型 chat template、stream 参数、usage、工具调用、鉴权和完整 OpenAI 错误协议。
+
 
 
 ## v0.2.0 · 加载模型与分词
