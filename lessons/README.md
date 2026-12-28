@@ -227,3 +227,17 @@ python -m pytest -q
 当前仍使用矩形 batch，完成行会用 pad token 占位，因此还没有真正释放计算槽位。这个限制会在 scheduler 章节解决。
 
 实测 Windows CPU、本地 SmolLM，专项 12 通过，全量 17 通过。
+
+## v0.5.0 · 请求队列与取消状态
+
+**问题**。前面的 batch API 直接接收列表，缺少请求生命周期和取消边界。新增 `lessons/scheduler.py`，定义 Request、状态枚举和 FIFO Scheduler。提交后进入 WAITING，运行时进入 RUNNING，完成后 FINISHED，运行前取消则 CANCELLED。
+
+~~~powershell
+git diff v0.4.2 v0.5.0 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+当前调度器仍逐请求调用 `engine.generate`，没有合批和公平调度。它的作用是先固定请求状态机，下一课再替换执行策略。
+
+实测 Windows CPU、本地 SmolLM，专项 13 通过，全量 18 通过。
