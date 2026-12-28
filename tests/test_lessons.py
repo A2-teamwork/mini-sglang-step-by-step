@@ -119,6 +119,22 @@ def test_openai_completion(mini):
         assert result.json()["choices"][0]["text"] == mini.generate(PROMPT, 4, top_k=1)
 
 
+def test_openai_chat_completion(mini):
+    from fastapi.testclient import TestClient
+    from lessons.serve import create_app
+    body = {"model": "local", "messages": [
+        {"role": "system", "content": "Answer briefly."},
+        {"role": "user", "content": PROMPT}], "count": 4, "top_k": 1}
+    with TestClient(create_app(mini)) as client:
+        result = client.post("/v1/chat/completions", json=body)
+        assert result.status_code == 200
+        payload = result.json()
+        assert payload["choices"][0]["message"]["role"] == "assistant"
+        assert payload["choices"][0]["message"]["content"] == mini.generate(
+            "system: Answer briefly.\nuser: " + PROMPT + "\nassistant:",
+            4, top_k=1)
+
+
 def test_static_batch(mini):
     prompts = [PROMPT, "The largest planet is"]
     actual = mini.generate_batch(prompts, 4)
