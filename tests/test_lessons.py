@@ -196,3 +196,17 @@ def test_compact_batch(mini):
     prompts, counts = [PROMPT, "The largest planet is"], [2, 4]
     assert mini.generate_batch_compact(prompts, counts) == [
         mini.generate(prompts[0], 2), mini.generate(prompts[1], 4)]
+
+
+def test_block_pool():
+    from lessons.kv_manager import BlockPool
+    pool = BlockPool(block_count=4, tokens_per_block=4)
+    first = pool.reserve(10, 5)
+    assert first.blocks == (0, 1)
+    assert pool.free_blocks() == 2
+    with pytest.raises(MemoryError):
+        pool.reserve(11, 12)
+    pool.release(10)
+    assert pool.free_blocks() == 4
+    with pytest.raises(KeyError):
+        pool.release(10)
