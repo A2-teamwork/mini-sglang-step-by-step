@@ -30,3 +30,18 @@ def test_greedy(mini):
     )
     assert torch.equal(mini.greedy(PROMPT, 4), expected[:, ids.shape[1]:])
     assert mini.greedy(PROMPT, 0).shape == (1, 0)
+
+
+def test_cache(mini):
+    widths = []
+
+    def record(module, args, kwargs):
+        widths.append(kwargs["input_ids"].shape[1])
+
+    handle = mini.model.register_forward_pre_hook(record, with_kwargs=True)
+    try:
+        actual = list(mini.cached(PROMPT, 4))
+    finally:
+        handle.remove()
+    assert widths == [mini.encode(PROMPT).shape[1], 1, 1, 1]
+    assert actual == mini.greedy(PROMPT, 4)[0].tolist()
