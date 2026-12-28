@@ -57,3 +57,14 @@ def test_text(mini, monkeypatch):
     monkeypatch.setattr(mini.model.generation_config, "eos_token_id", [1, 2])
     monkeypatch.setattr(mini, "cached", lambda prompt, count: iter([2, 42]))
     assert mini.generate(PROMPT) == ""
+
+
+def test_http(mini):
+    from fastapi.testclient import TestClient
+    from lessons.serve import create_app
+
+    with TestClient(create_app(mini)) as client:
+        result = client.post("/generate", json={"text": PROMPT, "count": 4})
+        assert result.json() == {"text": mini.generate(PROMPT, 4)}
+        for body in [{"text": " "}, {"text": PROMPT, "count": 257}]:
+            assert client.post("/generate", json=body).status_code == 422
