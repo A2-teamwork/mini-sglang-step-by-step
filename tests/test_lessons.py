@@ -302,3 +302,22 @@ def test_scheduler_releases_blocks_on_engine_error(mini):
     assert request.state == State.FAILED
     assert "decode failed" in request.error
     assert pool.free_blocks() == 2
+
+
+def test_continuous_scheduler_limits_batch_size(mini):
+    from lessons.scheduler import Scheduler, State
+    scheduler = Scheduler(mini)
+    for prompt in [PROMPT, "The largest planet is", "Water freezes at"]:
+        scheduler.submit(prompt, 2)
+    calls = []
+    original = mini.generate_batch_compact
+    def record(prompts, counts):
+        calls.append(len(prompts))
+        return original(prompts, counts)
+    mini.generate_batch_compact = record
+    try:
+        requests = scheduler.run_continuous(max_batch_size=2)
+    finally:
+        mini.generate_batch_compact = original
+    assert calls == [2, 1]
+    assert all(request.state == State.FINISHED for request in requests)

@@ -81,6 +81,17 @@ python -m pytest -q
 
 专项 24 通过，全量 29 通过。缓存值仍是教学对象，不与模型真实 KV tensor 自动绑定，也没有 radix tree 的节点级共享和并发锁。
 
+## v0.9.0 · 最小连续批处理循环
+
+**问题**。v0.5.1 的 `run_batch` 一次取走全部请求，在线服务无法限制单轮 batch。`run_continuous(max_batch_size)` 每轮只取上限数量，调用动态 batch 参考实现，完成或失败后释放资源，再处理下一轮。
+
+~~~powershell
+python -m pytest -q tests/test_lessons.py -k "scheduler"
+python -m pytest -q
+~~~
+
+专项 25 通过，全量 30 通过。当前仍是串行轮次，没有真正 token 级交错、请求中途网络接入或异步 worker。
+
 
 
 ## v0.2.0 · 加载模型与分词
