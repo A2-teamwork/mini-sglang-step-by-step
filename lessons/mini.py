@@ -168,6 +168,44 @@ class Mini:
         return [self.tokenizer.decode(tokens, skip_special_tokens=True)
                 for tokens in generated]
 
+    @torch.inference_mode()
+    def generate_batch_active(self, prompts, counts):
+        """Decode only active rows and scatter results back to request order."""
+        if not prompts or len(prompts) != len(counts):
+            raise ValueError("prompts and counts must have the same non-zero length")
+        if any(not prompt.strip() or not 1 <= value <= 256 for prompt, value in zip(prompts, counts)):
+            raise ValueError("invalid prompt or count")
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        rows = list(range(len(prompts)))
+        generated = [[] for _ in prompts]
+        active_prompts = list(prompts)
+        active_counts = list(counts)
+        while rows:
+            batch = self.tokenizer(active_prompts, padding=True, return_tensors="pt")
+            ids, mask = batch.input_ids, batch.attention_mask
+            cache = None
+            for step in range(max(active_counts)):
+                out = self.model(input_ids=ids, attention_mask=mask,
+                                 past_key_values=cache, use_cache=True)
+                cache = out.past_key_values
+                next_ids = out.logits[:, -1].argmax(dim=-1)
+                for local, token in enumerate(next_ids.tolist()):
+                    if step < active_counts[local]:
+                        generated[rows[local]].append(token)
+                ids = next_ids.unsqueeze(1)
+                mask = torch.cat([mask, torch.ones_like(ids)], dim=1)
+            finished = [local for local, budget in enumerate(active_counts)
+                        if budget <= 0]
+            if not finished:
+                break
+            for local in reversed(finished):
+                rows.pop(local)
+                active_prompts.pop(local)
+                active_counts.pop(local)
+        return [self.tokenizer.decode(tokens, skip_special_tokens=True)
+                for tokens in generated]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
