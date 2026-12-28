@@ -171,3 +171,17 @@ python -m pytest -q
 相同 prompt、采样参数和 seed 必须得到相同文本。当前生成器固定在 CPU，CUDA 设备的 generator 选择留到 GPU 章节处理。
 
 实测 Windows CPU、本地 SmolLM，专项 8 通过，全量 13 通过。
+
+## v0.3.4 · 最小 OpenAI 文本补全协议
+
+**问题**。原生 `/generate` 适合教程内部调用，外部客户端通常发送 `model` 和 `prompt`。新增 `/v1/completions`，将 `prompt` 和 `count` 转换到同一个 `Mini.generate`，返回 `choices[0].text`。
+
+~~~powershell
+git diff v0.3.3 v0.3.4 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+本版本只实现非流式文本补全，模型名暂时固定为 `local`，不包含 chat 模板、usage 或完整 OpenAI 错误格式。
+
+实测 Windows CPU、本地 SmolLM，专项 9 通过，全量 14 通过。
