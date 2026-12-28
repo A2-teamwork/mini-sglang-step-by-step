@@ -20,6 +20,16 @@ class Request(BaseModel):
     seed: int | None = Field(default=None, ge=0)
 
 
+class CompletionRequest(BaseModel):
+    model: str = "local"
+    prompt: str = Field(pattern=r"\S")
+    count: int = Field(default=4, ge=1, le=256)
+    temperature: float = Field(default=0, ge=0, le=10)
+    top_k: int = Field(default=0, ge=0, le=131072)
+    top_p: float = Field(default=1, gt=0, le=1)
+    seed: int | None = Field(default=None, ge=0)
+
+
 def create_app(engine):
     app = FastAPI()
     lock = Lock()
@@ -40,6 +50,16 @@ def create_app(engine):
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(events(), media_type="text/event-stream")
+
+    @app.post("/v1/completions")
+    def completion(req: CompletionRequest):
+        if req.model != "local":
+            return {"error": {"message": "unknown model"}}
+        return {"id": "cmpl-local", "object": "text_completion",
+                "model": req.model,
+                "choices": [{"index": 0, "text": engine.generate(
+                    req.prompt, req.count, req.temperature, req.top_k,
+                    req.top_p, req.seed), "finish_reason": "length"}]}
 
     return app
 

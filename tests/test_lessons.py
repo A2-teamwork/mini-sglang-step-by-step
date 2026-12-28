@@ -107,3 +107,13 @@ def test_stream(mini):
         assert lines[-1] == "data: [DONE]"
         chunks = [__import__("json").loads(line[6:])["text"] for line in lines[:-1]]
         assert "".join(chunks) == mini.generate(PROMPT, 4, top_k=1)
+
+
+def test_openai_completion(mini):
+    from fastapi.testclient import TestClient
+    from lessons.serve import create_app
+    with TestClient(create_app(mini)) as client:
+        body = {"model": "local", "prompt": PROMPT, "count": 4, "top_k": 1}
+        result = client.post("/v1/completions", json=body)
+        assert result.status_code == 200
+        assert result.json()["choices"][0]["text"] == mini.generate(PROMPT, 4, top_k=1)
