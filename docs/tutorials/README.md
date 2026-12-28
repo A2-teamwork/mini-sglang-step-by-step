@@ -162,3 +162,7 @@ Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 bl
 ## mini-sglang-step-by-step v0.6.2
 
 `BlockPool.page_table(request_id)` 返回 CPU 参考页表，`slot(i)` 将逻辑 token 映射到物理 block 和页内偏移。专项 1 个页表测试通过，全量 27 通过。该版本没有真实 K/V 存储和分页 attention kernel。
+
+## mini-sglang-step-by-step v0.7.0
+
+`lessons/paged_attention.py` 使用页表读取 K/V，并与 `scaled_dot_product_attention` 的 gather 结果比较。专项 1 个 paged attention 测试通过，全量 28 通过。它是 CPU 正确性参考，不代表生产吞吐。
