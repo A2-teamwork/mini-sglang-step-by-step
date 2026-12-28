@@ -378,3 +378,6 @@ python -m pytest -q
 这是 CPU 上的资源模型，不存储真实 K/V 张量，也没有分页 attention。下一课将把 block allocation 绑定到请求生命周期。
 
 实测 Windows CPU、本地 SmolLM，专项 18 通过，全量 23 通过。
+
+## v1.0.0 稳定验收
+完整验收矩阵和限制见 [发布验收](../docs/RELEASE_v1.0.0.md)。v1.0.0 冻结单设备教学版范围，后续功能使用新的 v1.x.y 版本。

@@ -44,3 +44,5 @@ $body = @{model="local"; messages=@(@{role="user";content="What is a KV cache?"}
 单进程、单模型、单设备，服务串行解码。支持标准 Transformers KV 缓存、贪心解码和温度采样。OpenAI 接口仅覆盖常用文本字段。没有连续合批、跨请求前缀复用、分布式执行或鉴权。默认只监听本机，请勿直接暴露到公网。
 
 [Python 示例、流式协议与验收](docs/tutorials/README.md) · [版本记录](CHANGELOG.md)
+
+当前稳定标签为 v1.0.0。这是面向学习和单设备部署的精简实现，不等同于生产版 SGLang。

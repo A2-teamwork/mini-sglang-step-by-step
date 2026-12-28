@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mini-sglang"
-version = "0.1.1"
+version = "1.0.0"
 description = "Small single-model inference server for CPU and CUDA"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.6", "transformers>=5.3,<6", "fastapi>=0.115", "pydantic>=2", "uvicorn"]
@@ -17,3 +17,4 @@ mini-sglang = "mini_sglang.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+

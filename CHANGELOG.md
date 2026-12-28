@@ -27,3 +27,5 @@
 - v0.8.0（前版 v0.7.0）增加教育版 PrefixCache，支持最长前缀查找、引用计数和 LRU 淘汰。专项 24 通过，全量 29 通过。尚未绑定真实 KV tensor。 [教程](lessons/README.md)
 - v0.9.0（前版 v0.8.0）增加 `run_continuous` 分轮调度，限制 batch 大小并处理完成、失败和资源释放。专项 25 通过，全量 30 通过。尚未实现异步 token 级连续批处理。 [教程](lessons/README.md)
 - v0.10.0（前版 v0.9.0）增加最小 `/v1/chat/completions`，支持角色消息和 assistant 响应。专项 26 通过，全量 31 通过。尚未实现 chat template、usage 和鉴权。 [教程](lessons/README.md)
+
+- v1.0.0（前版 v0.10.0）完成单设备文本推理教学版验收，冻结 Python、HTTP、SSE、OpenAI completions/chat、batch、调度、KV block/page、CPU paged attention 和 Prefix Cache 参考实现。全量 31 通过。生产版差异见 docs/RELEASE_v1.0.0.md。
