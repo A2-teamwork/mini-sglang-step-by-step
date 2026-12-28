@@ -45,3 +45,15 @@ def test_cache(mini):
         handle.remove()
     assert widths == [mini.encode(PROMPT).shape[1], 1, 1, 1]
     assert actual == mini.greedy(PROMPT, 4)[0].tolist()
+
+
+def test_text(mini, monkeypatch):
+    from mini_sglang import Engine
+
+    reference = Engine(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"), "cpu")
+    assert mini.generate(PROMPT) == reference.generate(PROMPT, 4)
+    with pytest.raises(ValueError):
+        mini.generate(PROMPT, 0)
+    monkeypatch.setattr(mini.model.generation_config, "eos_token_id", [1, 2])
+    monkeypatch.setattr(mini, "cached", lambda prompt, count: iter([2, 42]))
+    assert mini.generate(PROMPT) == ""

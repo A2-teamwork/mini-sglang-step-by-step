@@ -76,3 +76,18 @@ python -m pytest -q
 ~~~
 
 实测专项 3 通过，全量 8 通过。示例在 CPU 运行。
+
+## v0.2.3 · 输出文本并识别 EOS
+
+**问题**。从 cached 得到的编号何时停止？新增 generate，先限制生成预算为 1 到 256，再将模型配置中的单个或多个 EOS 编号统一成列表。命中就退出，最后一次性解码剩余编号。避免逐个 token 解码时拆散多字节字符。
+
+**验收**。示例得到 ' Paris. It is'，开头空格属于续写。test_text 对照正式包的 Engine.generate，并模拟第一步就输出 EOS。此时返回空串，不应继续读取后面的 42。练习版只做贪心解码，长输入应参考正式引擎 encode 的上下文校验。
+
+~~~powershell
+git diff v0.2.2 v0.2.3 -- lessons/mini.py tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+实测专项 4 通过，全量 9 通过。示例在 CPU 运行。

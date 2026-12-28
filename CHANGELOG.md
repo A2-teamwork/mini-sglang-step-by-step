@@ -6,3 +6,4 @@
 - v0.1.2 → v0.2.0 · 加载模型与分词。专项 1 通过，全量 6 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.2.0 → v0.2.1 · 手写贪心解码。专项 2 通过，全量 7 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.2.1 → v0.2.2 · 用 KV 缓存做增量解码。专项 3 通过，全量 8 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
+- v0.2.2 → v0.2.3 · 输出文本并识别 EOS。专项 4 通过，全量 9 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
