@@ -126,3 +126,17 @@ def test_static_batch(mini):
     assert actual == expected
     with pytest.raises(ValueError):
         mini.generate_batch([], 4)
+
+
+def test_static_batch_cache(mini):
+    prompts = [PROMPT, "The largest planet is"]
+    assert mini.generate_batch_cached(prompts, 4) == mini.generate_batch(prompts, 4)
+    widths = []
+    handle = mini.model.register_forward_pre_hook(
+        lambda module, args, kwargs: widths.append(kwargs["input_ids"].shape[1]),
+        with_kwargs=True)
+    try:
+        mini.generate_batch_cached(prompts, 4)
+    finally:
+        handle.remove()
+    assert widths == [5, 1, 1, 1]

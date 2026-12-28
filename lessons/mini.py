@@ -107,6 +107,31 @@ class Mini:
         return [self.tokenizer.decode(row[start:], skip_special_tokens=True)
                 for row in input_ids]
 
+    @torch.inference_mode()
+    def generate_batch_cached(self, prompts, count=4):
+        """Static batch decoding with one KV cache shared across batch rows."""
+        if not prompts or any(not prompt.strip() for prompt in prompts):
+            raise ValueError("prompts must be a non-empty list of non-empty strings")
+        if not 1 <= count <= 256:
+            raise ValueError("count must be between 1 and 256")
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.tokenizer.padding_side = "left"
+        batch = self.tokenizer(prompts, padding=True, return_tensors="pt")
+        input_ids, mask = batch.input_ids, batch.attention_mask
+        cache = None
+        generated = []
+        for _ in range(count):
+            out = self.model(input_ids=input_ids, attention_mask=mask,
+                             past_key_values=cache, use_cache=True)
+            cache = out.past_key_values
+            input_ids = out.logits[:, -1].argmax(dim=-1, keepdim=True)
+            mask = torch.cat([mask, torch.ones_like(input_ids)], dim=1)
+            generated.append(input_ids)
+        tokens = torch.cat(generated, dim=1)
+        return [self.tokenizer.decode(row, skip_special_tokens=True)
+                for row in tokens]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
