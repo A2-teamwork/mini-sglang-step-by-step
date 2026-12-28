@@ -1,0 +1,39 @@
+# 从空文件实现 mini-sglang
+
+只需跟着 [mini.py](mini.py) 写。每次只看一个版本的增量。正式包保留在 src 中，方便最后对照，也让原有部署命令继续可用。v0.1、v0.1.1、v0.1.2 是已有原型的历史标签。下面的课程从 v0.2.0 开始，按教学顺序重新实现核心路径。
+
+## 起步
+
+使用 Python 3.12，在仓库根目录运行。Windows PowerShell 可用以下命令。Linux 使用 source .venv/bin/activate 激活。
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[test]"
+$env:MODEL = "HuggingFaceTB/SmolLM2-135M"
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+MODEL 可换成本地 Hugging Face 权重目录。默认 tiny-random-gpt2 仅用于验证形状。所有实测均在 Windows CPU、本地 SmolLM 上完成。切换标签前保存工作，或用 git worktree add --detach ../mini-class v0.2.0 开一个单独的学习目录。在学习目录中执行 git switch --detach 下一标签即可前进。用 python -m pytest 从当前目录发现 lessons，避免把其他路径下的包当作练习。
+
+**自己写一遍**。在仓库根目录新建 scratch/mini.py，从空文件开始。每节先读问题和测试，再写对应方法，运行 python scratch/mini.py。看参考答案用 git show 标签:lessons/mini.py。要让专项测试检查自己的实现，在本地练习分支把 tests/test_lessons.py 的导入改成 from scratch.mini import Mini。切换标签前保存改动。
+
+## 索引
+
+
+## v0.2.0 · 加载模型与分词
+
+**目标**。给定字符串，如何得到模型能读的输入？先实现 Mini.__init__，用同一个目录加载 tokenizer 和 model，调用 eval 关闭训练行为。再写 encode，拒绝空白字符串，指定 return_tensors="pt"。
+
+**观察**。test_load 检查输入为 [1, N]。本地示例得到 [[504, 3575, 282, 4649, 314]]。外层是批次，内层是词表编号。改成更长的句子再试，注意 N 与字符数的差别。此时没有执行 forward。
+
+~~~powershell
+git diff v0.1.2 v0.2.0 -- lessons/mini.py tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+实测专项 1 通过，全量 6 通过。示例在 CPU 运行。

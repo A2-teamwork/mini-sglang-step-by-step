@@ -4,6 +4,10 @@
 
 [源码教程 · 跟踪一次推理](docs/tutorials/README.md) · [逐轮观察示例](examples/trace_decode.py)
 
+## 从零实现
+
+[逐版动手教程](lessons/README.md) · [课程代码](lessons/mini.py) · [逐版测试](tests/test_lessons.py)。从 v0.2.0 开始，每次只对比一个增量。直接部署请继续往下读。
+
 ## 启动
 
 建议使用 Python 3.12 和独立虚拟环境。在仓库根目录执行以下 PowerShell 命令。
