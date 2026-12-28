@@ -20,7 +20,22 @@ MODEL 可换成本地 Hugging Face 权重目录。默认 tiny-random-gpt2 仅用
 
 **自己写一遍**。在仓库根目录新建 scratch/mini.py，从空文件开始。每节先读问题和测试，再写对应方法，运行 python scratch/mini.py。看参考答案用 git show 标签:lessons/mini.py。要让专项测试检查自己的实现，在本地练习分支把 tests/test_lessons.py 的导入改成 from scratch.mini import Mini。切换标签前保存改动。
 
-## 索引
+## 学习顺序
+
+| 已发布标签 | 动手任务 | 验收 |
+|---|---|---|
+| v0.2.0 | 加载模型，写 encode | 输入是 [1, N] |
+| v0.2.1 | 写 greedy | 与参考输出逐 ID 一致 |
+| v0.2.2 | 写 cached | 除首轮外每轮只输入一个 token |
+| v0.2.3 | 写 generate | 遇到 EOS 停止并返回文本 |
+| v0.3.0 | 写 [serve.py](serve.py) | HTTP 结果与 Python 一致 |
+
+## 通往 v1.0.0 的计划（尚未发布）
+
+- 服务章节后续小版本分别练习参数与上下文校验、温度采样、流式输出、聊天模板。每节都用正式包作对照。
+- 调度与缓存章节依次实现请求队列、连续合批、KV 页分配、前缀复用。每次用串行结果对照，再检查取消和资源回收。
+- v1.0.0 的建议验收范围为单设备文本推理教学版。需从干净环境复现各课，跑通本地模型部署、并发隔离、取消回收及流式一致性，并明确硬件测试范围。后续版本数量按可独立验证的功能确定。
+
 
 
 ## v0.2.0 · 加载模型与分词
@@ -91,3 +106,25 @@ python -m pytest -q
 ~~~
 
 实测专项 4 通过，全量 9 通过。示例在 CPU 运行。
+
+## v0.3.0 · 把 Python 推理接入 HTTP
+
+**问题**。如何让其他程序使用上一课的 generate？打开 [serve.py](serve.py)。入口先创建一次 Mini，再将它传给 create_app。Request 校验非空文本和生成预算。同步路由使用 Lock，保证同一时间只有一个请求调用模型。这个锁没有调度或合批能力。
+
+~~~powershell
+# 终端 A，在仓库根目录并激活虚拟环境
+python -m lessons.serve
+# 终端 B
+Invoke-RestMethod http://127.0.0.1:30001/generate -Method Post -ContentType 'application/json' -Body '{"text":"The capital of France is","count":4}'
+~~~
+
+本地端口实测 200，text 为 ' Paris. It is'。把 count 改成 257 应返回 422。练习服务只有这一条路由，count 是练习用字段。对照 [正式服务](../src/mini_sglang/server.py)，后者默认端口 30000，使用 sampling_params.max_new_tokens。
+
+~~~powershell
+git diff v0.2.3 v0.3.0 -- lessons/ tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+实测专项 5 通过，全量 10 通过。示例在 CPU 运行。
