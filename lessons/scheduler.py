@@ -87,6 +87,36 @@ class Scheduler:
                     self._release(request)
         return list(self._queue)
 
+    def run_continuous(self, max_batch_size=2):
+        """Process waiting requests in bounded iteration-level batches."""
+        if max_batch_size <= 0:
+            raise ValueError("max_batch_size must be positive")
+        while True:
+            pending = [r for r in self._queue if r.state == State.WAITING]
+            if not pending:
+                break
+            batch = pending[:max_batch_size]
+            for request in batch:
+                request.state = State.RUNNING
+            try:
+                generator = getattr(self.engine, "generate_batch_compact", None)
+                if generator is None:
+                    texts = [self.engine.generate(r.prompt, r.count) for r in batch]
+                else:
+                    texts = generator([r.prompt for r in batch],
+                                      [r.count for r in batch])
+                for request, text in zip(batch, texts):
+                    request.text = text
+                    request.state = State.FINISHED
+            except Exception as exc:
+                for request in batch:
+                    request.error = str(exc)
+                    request.state = State.FAILED
+            finally:
+                for request in batch:
+                    self._release(request)
+        return list(self._queue)
+
     def _release(self, request):
         if self.block_pool is not None and request.allocation is not None:
             self.block_pool.release(request.request_id)

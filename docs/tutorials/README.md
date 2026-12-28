@@ -170,3 +170,7 @@ Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 bl
 ## mini-sglang-step-by-step v0.8.0
 
 `PrefixCache` 支持最长 token 前缀命中、引用计数和容量淘汰。专项 1 个 Prefix Cache 测试通过，全量 29 通过。尚未把命中结果接入模型 KV tensor。
+
+## mini-sglang-step-by-step v0.9.0
+
+`Scheduler.run_continuous(max_batch_size)` 按上限分轮执行动态 batch，并在完成或失败后释放请求资源。专项调度测试通过，全量 30 通过。尚未实现异步 token 级 continuous batching。
