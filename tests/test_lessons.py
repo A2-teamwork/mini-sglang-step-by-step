@@ -55,8 +55,18 @@ def test_text(mini, monkeypatch):
     with pytest.raises(ValueError):
         mini.generate(PROMPT, 0)
     monkeypatch.setattr(mini.model.generation_config, "eos_token_id", [1, 2])
-    monkeypatch.setattr(mini, "cached", lambda prompt, count: iter([2, 42]))
+    monkeypatch.setattr(mini, "cached", lambda prompt, count, *args: iter([2, 42]))
     assert mini.generate(PROMPT) == ""
+
+
+def test_sampling_parameters(mini):
+    assert mini.generate(PROMPT, 4, top_k=1) == mini.generate(PROMPT, 4)
+    with pytest.raises(ValueError):
+        mini.generate(PROMPT, 4, temperature=-1)
+    with pytest.raises(ValueError):
+        mini.generate(PROMPT, 4, top_p=0)
+    with pytest.raises(ValueError):
+        mini.generate(PROMPT, 4, top_k=mini.model.config.vocab_size + 1)
 
 
 def test_http(mini):
@@ -64,7 +74,8 @@ def test_http(mini):
     from lessons.serve import create_app
 
     with TestClient(create_app(mini)) as client:
-        result = client.post("/generate", json={"text": PROMPT, "count": 4})
+        result = client.post("/generate", json={"text": PROMPT, "count": 4,
+                                                 "top_k": 1})
         assert result.json() == {"text": mini.generate(PROMPT, 4)}
         for body in [{"text": " "}, {"text": PROMPT, "count": 257}]:
             assert client.post("/generate", json=body).status_code == 422

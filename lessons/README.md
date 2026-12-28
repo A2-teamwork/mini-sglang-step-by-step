@@ -128,3 +128,18 @@ python -m pytest -q
 ~~~
 
 实测专项 5 通过，全量 10 通过。示例在 CPU 运行。
+
+## v0.3.1 · 增加 temperature、top-k 和 top-p
+
+**问题**。上一版只能取最大 logit，无法表达随机采样。`Mini._select` 先处理 temperature，再按 top-k 屏蔽低分词，最后按累计概率 top-p 屏蔽尾部词。temperature 为零仍走 argmax，因此旧结果不变。
+
+~~~powershell
+git diff v0.3.0 v0.3.1 -- lessons/ tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+HTTP 的 `temperature`、`top_k`、`top_p` 字段会传给同一个采样函数。`top_k=1` 与贪心结果一致。当前没有随机种子、重复惩罚或 batch 级采样，下一步继续拆分服务响应和流式输出。
+
+实测 Windows CPU、本地 SmolLM，专项 6 通过，全量 11 通过。未测 CUDA 和吞吐性能。

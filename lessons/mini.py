@@ -28,24 +28,46 @@ class Mini:
         return ids[:, start:]
 
 
+    def _select(self, logits, temperature=0, top_k=0, top_p=1.0):
+        if temperature == 0:
+            return logits.argmax(dim=-1, keepdim=True)
+        scores = logits / temperature
+        if top_k:
+            values = torch.topk(scores, top_k, dim=-1).values[:, -1:]
+            scores = scores.masked_fill(scores < values, float("-inf"))
+        if top_p < 1.0:
+            values, indices = torch.sort(scores, descending=True, dim=-1)
+            probs = torch.softmax(values, dim=-1)
+            remove = torch.cumsum(probs, dim=-1) - probs > top_p
+            values = values.masked_fill(remove, float("-inf"))
+            scores = torch.full_like(scores, float("-inf"))
+            scores.scatter_(1, indices, values)
+        return torch.multinomial(torch.softmax(scores, dim=-1), 1)
+
     @torch.inference_mode()
-    def cached(self, prompt, count):
+    def cached(self, prompt, count, temperature=0, top_k=0, top_p=1.0):
+        if not 0 <= temperature <= 10:
+            raise ValueError("temperature must be between 0 and 10")
+        if not 0 <= top_k <= self.model.config.vocab_size:
+            raise ValueError("top_k is outside the vocabulary")
+        if not 0 < top_p <= 1:
+            raise ValueError("top_p must be in (0, 1]")
         ids = self.encode(prompt)
         cache = None
         for _ in range(count):
             out = self.model(input_ids=ids, past_key_values=cache, use_cache=True)
             cache = out.past_key_values
-            ids = out.logits[:, -1].argmax(dim=-1, keepdim=True)
+            ids = self._select(out.logits[:, -1], temperature, top_k, top_p)
             yield ids.item()
 
 
-    def generate(self, prompt, count=4):
+    def generate(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0):
         if not 1 <= count <= 256:
             raise ValueError("count must be between 1 and 256")
         eos = self.model.generation_config.eos_token_id
         stops = eos if isinstance(eos, list) else [eos]
         tokens = []
-        for token in self.cached(prompt, count):
+        for token in self.cached(prompt, count, temperature, top_k, top_p):
             if token in stops:
                 break
             tokens.append(token)
