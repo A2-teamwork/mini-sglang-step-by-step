@@ -112,8 +112,10 @@ class Mini:
         """Static batch decoding with one KV cache shared across batch rows."""
         if not prompts or any(not prompt.strip() for prompt in prompts):
             raise ValueError("prompts must be a non-empty list of non-empty strings")
-        if not 1 <= count <= 256:
-            raise ValueError("count must be between 1 and 256")
+        counts = [count] * len(prompts) if isinstance(count, int) else list(count)
+        if len(counts) != len(prompts) or any(not 1 <= value <= 256 for value in counts):
+            raise ValueError("each count must be between 1 and 256")
+        count = max(counts)
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         self.tokenizer.padding_side = "left"
@@ -129,8 +131,8 @@ class Mini:
             mask = torch.cat([mask, torch.ones_like(input_ids)], dim=1)
             generated.append(input_ids)
         tokens = torch.cat(generated, dim=1)
-        return [self.tokenizer.decode(row, skip_special_tokens=True)
-                for row in tokens]
+        return [self.tokenizer.decode(row[:counts[index]], skip_special_tokens=True)
+                for index, row in enumerate(tokens)]
 
     @torch.inference_mode()
     def generate_batch_until_eos(self, prompts, count=4):
