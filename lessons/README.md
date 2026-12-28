@@ -157,3 +157,17 @@ python -m pytest -q
 测试将流式片段拼接后与 `generate` 对照，并通过 FastAPI TestClient 检查 SSE 结束标记。当前流式接口仍使用单模型锁，没有连续合批和断开客户端后的取消回收。
 
 实测 Windows CPU、本地 SmolLM，专项 7 通过，全量 12 通过。未测 CUDA 和吞吐性能。
+
+## v0.3.3 · 请求级随机种子
+
+**问题**。温度采样每次运行都可能不同，回归测试难以复现。新增可选 `seed`，为每个请求建立独立的 `torch.Generator`，传入 `multinomial`。不设置 seed 时继续使用随机状态，temperature 为零时不消耗随机数。
+
+~~~powershell
+git diff v0.3.2 v0.3.3 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+相同 prompt、采样参数和 seed 必须得到相同文本。当前生成器固定在 CPU，CUDA 设备的 generator 选择留到 GPU 章节处理。
+
+实测 Windows CPU、本地 SmolLM，专项 8 通过，全量 13 通过。
