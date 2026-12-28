@@ -12,3 +12,4 @@
 - v0.2.2 → v0.2.3 · 输出文本并识别 EOS。专项 4 通过，全量 9 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.2.3 → v0.3.0 · 把 Python 推理接入 HTTP。专项 5 通过，全量 10 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.3.4（前版 v0.3.3）增加最小 `/v1/completions` 协议适配。专项 9 通过，全量 14 通过。暂不支持 chat、usage 和完整错误格式。
+- v0.4.0（前版 v0.3.4）增加静态批处理 `generate_batch`。专项 10 通过，全量 15 通过。尚未接入 batch KV Cache。
