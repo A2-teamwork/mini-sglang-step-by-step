@@ -140,3 +140,10 @@ def test_static_batch_cache(mini):
     finally:
         handle.remove()
     assert widths == [5, 1, 1, 1]
+
+
+def test_batch_completion_lifecycle(mini):
+    prompts = [PROMPT, "The largest planet is"]
+    assert mini.generate_batch_until_eos(prompts, 4) == mini.generate_batch_cached(prompts, 4)
+    with pytest.raises(ValueError):
+        mini.generate_batch_until_eos([PROMPT, ""], 4)
