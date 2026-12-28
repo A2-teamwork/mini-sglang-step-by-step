@@ -3,6 +3,7 @@
 - v0.1（首版）单模型 CPU/CUDA 推理与 KV 缓存。Windows CPU SmolLM 测试 2 通过，见 [复现](docs/tutorials/README.md)。
 - v0.1.1（前版 v0.1）增加 HTTP 服务和 SSE。服务专项 3 通过，全量 5 通过，真实端口 smoke 通过。见 [复现](docs/tutorials/README.md)。
 - v0.1.2（前版 v0.1.1）[跟踪一次推理](docs/tutorials/README.md)，运行 examples/trace_decode.py --model-path 模型目录。专项与全量各 5 通过，HTTP smoke 通过。仅更新文档与示例。
+- v0.3.1（前版 v0.3.0）增加 temperature、top-k、top-p 采样，HTTP 参数同步接入。专项 6 通过，全量 11 通过。未测 CUDA 和吞吐性能。
 - v0.1.2 → v0.2.0 · 加载模型与分词。专项 1 通过，全量 6 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.2.0 → v0.2.1 · 手写贪心解码。专项 2 通过，全量 7 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)
 - v0.2.1 → v0.2.2 · 用 KV 缓存做增量解码。专项 3 通过，全量 8 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [教程](lessons/README.md)

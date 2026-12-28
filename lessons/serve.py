@@ -12,6 +12,9 @@ from .mini import Mini
 class Request(BaseModel):
     text: str = Field(pattern=r"\S")
     count: int = Field(default=4, ge=1, le=256)
+    temperature: float = Field(default=0, ge=0, le=10)
+    top_k: int = Field(default=0, ge=0, le=131072)
+    top_p: float = Field(default=1, gt=0, le=1)
 
 
 def create_app(engine):
@@ -21,7 +24,8 @@ def create_app(engine):
     @app.post("/generate")
     def generate(req: Request):
         with lock:
-            return {"text": engine.generate(req.text, req.count)}
+            return {"text": engine.generate(req.text, req.count, req.temperature,
+                                             req.top_k, req.top_p)}
 
     return app
 
