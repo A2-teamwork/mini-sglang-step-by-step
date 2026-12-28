@@ -199,3 +199,17 @@ python -m pytest -q
 本版本是静态批处理。所有请求使用相同生成步数，暂不做请求加入、完成即释放或 KV Cache 复用。为了保证可读性，每轮仍重算完整序列，下一课再把缓存接入 batch。
 
 实测 Windows CPU、本地 SmolLM，专项 10 通过，全量 15 通过。
+
+## v0.4.1 · 批处理接入 KV Cache
+
+**问题**。v0.4.0 虽然一次计算多个请求，却每轮重算整个序列。`generate_batch_cached` 在第一轮保存 batch 维度的 `past_key_values`，后续只传入形状为 `[batch, 1]` 的新 token，同时把 attention mask 扩展一个位置。
+
+~~~powershell
+git diff v0.4.0 v0.4.1 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+测试同时核对缓存 batch 的文本结果和静态 batch 一致，并用 forward hook 验证输入宽度为 `5、1、1、1`。当前 batch 仍要求所有请求使用相同生成步数，尚未实现完成请求提前释放和连续加入。
+
+实测 Windows CPU、本地 SmolLM，专项 11 通过，全量 16 通过。
