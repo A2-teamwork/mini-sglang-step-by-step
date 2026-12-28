@@ -19,3 +19,14 @@ def test_load(mini):
     assert not mini.model.training
     with pytest.raises(ValueError):
         mini.encode(" ")
+
+
+def test_greedy(mini):
+    ids = mini.encode(PROMPT)
+    expected = mini.model.generate(
+        input_ids=ids, attention_mask=torch.ones_like(ids),
+        min_new_tokens=4, max_new_tokens=4, do_sample=False,
+        eos_token_id=None, pad_token_id=0,
+    )
+    assert torch.equal(mini.greedy(PROMPT, 4), expected[:, ids.shape[1]:])
+    assert mini.greedy(PROMPT, 0).shape == (1, 0)

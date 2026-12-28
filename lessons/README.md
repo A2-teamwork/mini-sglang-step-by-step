@@ -37,3 +37,20 @@ python -m pytest -q
 ~~~
 
 实测专项 1 通过，全量 6 通过。示例在 CPU 运行。
+
+## v0.2.1 · 手写贪心解码
+
+**问题**。如何让模型续写四个 token？先实现 greedy(prompt, count)。每轮执行一次 forward，得到 [1, N, V] 的 logits，V 为词表大小。取最后一个位置 [:, -1]，沿词表维做 argmax。保留维度得到 [1, 1]，这样就能沿序列维拼回 ids。
+
+**验收**。记录原始长度 start，最后只返回 ids[:, start:]。示例输出 [[7042, 30, 657, 314]]。test_greedy 用 Transformers.generate 核对全部四个 ID。这里为便于对照固定步数，暂不处理 EOS，count 为 0 时应返回空序列。
+
+**实验**。在 forward 前打印 ids.shape[1]。输入 5 个 token 时会看到 5、6、7、8，四轮一共处理 26 个输入位置。下一课将减少这部分重复工作。
+
+~~~powershell
+git diff v0.2.0 v0.2.1 -- lessons/mini.py tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+实测专项 2 通过，全量 7 通过。示例在 CPU 运行。

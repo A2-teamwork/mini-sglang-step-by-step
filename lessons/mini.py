@@ -16,7 +16,19 @@ class Mini:
         return self.tokenizer.encode(prompt, return_tensors="pt")
 
 
+
+    @torch.inference_mode()
+    def greedy(self, prompt, count):
+        ids = self.encode(prompt)
+        start = ids.shape[1]
+        for _ in range(count):
+            scores = self.model(ids, use_cache=False).logits[:, -1]
+            token = scores.argmax(dim=-1, keepdim=True)
+            ids = torch.cat([ids, token], dim=1)
+        return ids[:, start:]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
     print("prompt ids:", mini.encode(prompt).tolist())
+    print("greedy ids:", mini.greedy(prompt, 4).tolist())
