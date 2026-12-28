@@ -210,3 +210,45 @@ def test_block_pool():
     assert pool.free_blocks() == 4
     with pytest.raises(KeyError):
         pool.release(10)
+
+
+def test_scheduler_releases_blocks_on_cancel_and_finish(mini):
+    from lessons.kv_manager import BlockPool
+    from lessons.scheduler import Scheduler, State
+    pool = BlockPool(block_count=4, tokens_per_block=8)
+    scheduler = Scheduler(mini, pool)
+    first = scheduler.submit(PROMPT, 4)
+    cancelled = scheduler.submit("The largest planet is", 4)
+    assert pool.free_blocks() < 4
+    assert scheduler.cancel(cancelled.request_id)
+    assert pool.free_blocks() == 2
+    scheduler.run()
+    assert first.state == State.FINISHED
+    assert first.allocation is None
+    assert pool.free_blocks() == 4
+
+
+def test_scheduler_rejects_when_blocks_are_exhausted(mini):
+    from lessons.kv_manager import BlockPool
+    from lessons.scheduler import Scheduler
+    scheduler = Scheduler(mini, BlockPool(block_count=10, tokens_per_block=1))
+    scheduler.submit(PROMPT, 4)
+    with pytest.raises(MemoryError):
+        scheduler.submit("another request", 4)
+
+
+def test_scheduler_releases_blocks_on_engine_error(mini):
+    from lessons.kv_manager import BlockPool
+    from lessons.scheduler import Scheduler, State
+    class Broken:
+        def encode(self, prompt):
+            return torch.ones((1, 1), dtype=torch.long)
+        def generate(self, prompt, count):
+            raise RuntimeError("decode failed")
+    pool = BlockPool(block_count=2, tokens_per_block=4)
+    scheduler = Scheduler(Broken(), pool)
+    request = scheduler.submit("x", 2)
+    scheduler.run()
+    assert request.state == State.FAILED
+    assert "decode failed" in request.error
+    assert pool.free_blocks() == 2
