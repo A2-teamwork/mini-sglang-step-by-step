@@ -30,11 +30,23 @@ MODEL 可换成本地 Hugging Face 权重目录。默认 tiny-random-gpt2 仅用
 | v0.2.3 | 写 generate | 遇到 EOS 停止并返回文本 |
 | v0.3.0 | 写 [serve.py](serve.py) | HTTP 结果与 Python 一致 |
 
-## 通往 v1.0.0 的计划（尚未发布）
+## 通往 v1.0.0 的路线
 
 - 服务章节后续小版本分别练习参数与上下文校验、温度采样、流式输出、聊天模板。每节都用正式包作对照。
 - 调度与缓存章节依次实现请求队列、连续合批、KV 页分配、前缀复用。每次用串行结果对照，再检查取消和资源回收。
 - v1.0.0 的建议验收范围为单设备文本推理教学版。需从干净环境复现各课，跑通本地模型部署、并发隔离、取消回收及流式一致性，并明确硬件测试范围。后续版本数量按可独立验证的功能确定。
+
+## v0.6.1 · 将 block 生命周期绑定到请求
+
+**问题**。v0.6.0 能单独分配 block，但调度器不知道何时释放，取消和异常会造成资源泄漏。本节在提交时按提示长度加生成预算预留 block，取消、完成和失败都在统一的 finally 路径释放。
+
+~~~powershell
+git diff v0.6.0 v0.6.1 -- lessons/scheduler.py lessons/kv_manager.py tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py -k "block_pool or scheduler"
+python -m pytest -q
+~~~
+
+专项 21 通过，全量 26 通过。`BlockPool` 仍是 CPU 资源模型，不保存真实 K/V 张量。异常请求新增 `FAILED` 状态，失败信息保存在 `Request.error`，旧的成功和取消入口保持兼容。
 
 
 

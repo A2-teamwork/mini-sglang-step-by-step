@@ -145,3 +145,16 @@ python -m pytest -q
 离线时将 MODEL 换成本地模型目录。未设置 MODEL 时 pytest 默认使用 tiny-random-gpt2。GET /health 检查服务，GET /v1/models 查看模型名。错误 404 检查模型名，400 检查上下文或聊天模板，422 检查字段类型和范围。
 
 Windows CPU、Python 3.12、Transformers 5.3.0、本地 SmolLM 基础模型实测，服务专项 3 通过，全量 5 通过。真实端口上原生生成 12 个 token，11 个补全事件拼接后文本一致。聊天用临时模板检查协议，未验证指令模型效果、CUDA 或并发吞吐。依赖来自本机，未验证全新联网安装。
+
+## mini-sglang-step-by-step v0.6.1
+
+从 v0.6.0 的独立 `BlockPool` 继续，将 block 预留绑定到 `Scheduler.submit`。请求取消、成功完成和模型异常都释放 allocation，异常进入 `FAILED` 并保留 `Request.error`。复现命令如下。
+
+```powershell
+$env:MODEL = (Resolve-Path '..\\sglang-step-by-step\\.models\\smol*').Path
+$env:HF_HUB_OFFLINE = '1'
+python -m pytest -q tests/test_lessons.py -k "block_pool or scheduler"
+python -m pytest -q
+```
+
+Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 block 仍是资源计数模型，不保存真实 K/V 张量，也未验证 CUDA、分页 attention 或吞吐性能。
