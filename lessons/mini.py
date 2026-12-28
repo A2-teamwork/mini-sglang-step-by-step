@@ -28,7 +28,7 @@ class Mini:
         return ids[:, start:]
 
 
-    def _select(self, logits, temperature=0, top_k=0, top_p=1.0):
+    def _select(self, logits, temperature=0, top_k=0, top_p=1.0, generator=None):
         if temperature == 0:
             return logits.argmax(dim=-1, keepdim=True)
         scores = logits / temperature
@@ -42,41 +42,42 @@ class Mini:
             values = values.masked_fill(remove, float("-inf"))
             scores = torch.full_like(scores, float("-inf"))
             scores.scatter_(1, indices, values)
-        return torch.multinomial(torch.softmax(scores, dim=-1), 1)
+        return torch.multinomial(torch.softmax(scores, dim=-1), 1, generator=generator)
 
     @torch.inference_mode()
-    def cached(self, prompt, count, temperature=0, top_k=0, top_p=1.0):
+    def cached(self, prompt, count, temperature=0, top_k=0, top_p=1.0, seed=None):
         if not 0 <= temperature <= 10:
             raise ValueError("temperature must be between 0 and 10")
         if not 0 <= top_k <= self.model.config.vocab_size:
             raise ValueError("top_k is outside the vocabulary")
         if not 0 < top_p <= 1:
             raise ValueError("top_p must be in (0, 1]")
+        generator = None if seed is None else torch.Generator(device="cpu").manual_seed(seed)
         ids = self.encode(prompt)
         cache = None
         for _ in range(count):
             out = self.model(input_ids=ids, past_key_values=cache, use_cache=True)
             cache = out.past_key_values
-            ids = self._select(out.logits[:, -1], temperature, top_k, top_p)
+            ids = self._select(out.logits[:, -1], temperature, top_k, top_p, generator)
             yield ids.item()
 
 
-    def generate(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0):
+    def generate(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0, seed=None):
         if not 1 <= count <= 256:
             raise ValueError("count must be between 1 and 256")
         eos = self.model.generation_config.eos_token_id
         stops = eos if isinstance(eos, list) else [eos]
         tokens = []
-        for token in self.cached(prompt, count, temperature, top_k, top_p):
+        for token in self.cached(prompt, count, temperature, top_k, top_p, seed):
             if token in stops:
                 break
             tokens.append(token)
         return self.tokenizer.decode(tokens, skip_special_tokens=True)
 
-    def stream(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0):
+    def stream(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0, seed=None):
         """Yield text fragments while the cached decoder is running."""
         pieces = []
-        for token in self.cached(prompt, count, temperature, top_k, top_p):
+        for token in self.cached(prompt, count, temperature, top_k, top_p, seed):
             pieces.append(token)
             text = self.tokenizer.decode(pieces, skip_special_tokens=True)
             previous = self.tokenizer.decode(pieces[:-1], skip_special_tokens=True)

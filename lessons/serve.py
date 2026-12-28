@@ -17,6 +17,7 @@ class Request(BaseModel):
     temperature: float = Field(default=0, ge=0, le=10)
     top_k: int = Field(default=0, ge=0, le=131072)
     top_p: float = Field(default=1, gt=0, le=1)
+    seed: int | None = Field(default=None, ge=0)
 
 
 def create_app(engine):
@@ -27,14 +28,14 @@ def create_app(engine):
     def generate(req: Request):
         with lock:
             return {"text": engine.generate(req.text, req.count, req.temperature,
-                                             req.top_k, req.top_p)}
+                                             req.top_k, req.top_p, req.seed)}
 
     @app.post("/generate/stream")
     def stream(req: Request):
         def events():
             with lock:
                 for piece in engine.stream(req.text, req.count, req.temperature,
-                                           req.top_k, req.top_p):
+                                           req.top_k, req.top_p, req.seed):
                     yield "data: " + json.dumps({"text": piece}) + "\n\n"
             yield "data: [DONE]\n\n"
 

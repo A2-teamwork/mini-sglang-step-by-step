@@ -69,6 +69,17 @@ def test_sampling_parameters(mini):
         mini.generate(PROMPT, 4, top_k=mini.model.config.vocab_size + 1)
 
 
+def test_seed_reproduces_sampling(mini):
+    args = dict(count=4, temperature=1.0, top_k=20, seed=123)
+    assert mini.generate(PROMPT, **args) == mini.generate(PROMPT, **args)
+    from fastapi.testclient import TestClient
+    from lessons.serve import create_app
+    with TestClient(create_app(mini)) as client:
+        body = {"text": PROMPT, **args}
+        assert client.post("/generate", json=body).json() == client.post(
+            "/generate", json=body).json()
+
+
 def test_http(mini):
     from fastapi.testclient import TestClient
     from lessons.serve import create_app
