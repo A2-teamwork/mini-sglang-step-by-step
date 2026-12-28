@@ -190,3 +190,9 @@ def test_active_batch(mini):
     counts = [2, 4]
     assert mini.generate_batch_active(prompts, counts) == [
         mini.generate(prompts[0], 2), mini.generate(prompts[1], 4)]
+
+
+def test_compact_batch(mini):
+    prompts, counts = [PROMPT, "The largest planet is"], [2, 4]
+    assert mini.generate_batch_compact(prompts, counts) == [
+        mini.generate(prompts[0], 2), mini.generate(prompts[1], 4)]

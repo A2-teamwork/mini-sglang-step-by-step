@@ -283,3 +283,17 @@ python -m pytest -q
 本版本先固定 active 行的数据结构和结果回填。KV cache 的行压缩、请求中途加入和真正的连续批处理仍未实现，后续会单独验证 cache batch 维度重排。
 
 实测 Windows CPU、本地 SmolLM，专项 16 通过，全量 21 通过。
+
+## v0.5.4 · 动态 batch 的 active 行
+
+**问题**。v0.5.3 只记录 active 行，仍按固定矩形 batch 重算。新增 `generate_batch_compact`，每轮只构造尚未耗尽预算的行，并把结果按原始请求顺序回填。为避免不同长度 prompt 的最后位置落在 padding 上，动态 batch 使用左对齐有效 token 和 attention mask。
+
+~~~powershell
+git diff v0.5.3 v0.5.4 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+这是动态 batch 的正确性参考实现，仍会重算 active 序列，没有复用 KV Cache。后续要把同样的 active-row 逻辑迁移到 cache batch，并测量实际 token 计算量。
+
+实测 Windows CPU、本地 SmolLM，专项 17 通过，全量 22 通过。
