@@ -172,3 +172,14 @@ def test_scheduler_batch_execution(mini):
     assert all(request.state == State.FINISHED for request in requests)
     assert [request.text for request in requests] == mini.generate_batch_cached(
         [PROMPT, "The largest planet is"], 4)
+
+
+def test_scheduler_respects_per_request_budget(mini):
+    from lessons.scheduler import Scheduler, State
+    scheduler = Scheduler(mini)
+    scheduler.submit(PROMPT, 2)
+    scheduler.submit("The largest planet is", 4)
+    requests = scheduler.run_batch()
+    assert [request.text for request in requests] == [
+        mini.generate(PROMPT, 2), mini.generate("The largest planet is", 4)]
+    assert all(request.state == State.FINISHED for request in requests)

@@ -255,3 +255,17 @@ python -m pytest -q
 当前批次仍使用相同的最大生成步数，结果按请求顺序映射。不同预算和完成行释放将在 continuous batching 章节处理。
 
 实测 Windows CPU、本地 SmolLM，专项 14 通过，全量 19 通过。
+
+## v0.5.2 · 每个请求独立生成预算
+
+**问题**。v0.5.1 用所有请求的最大 count 运行 batch，短请求会被多算。现在 `generate_batch_cached` 接受整数或 count 列表，调度器传入每个 Request 自己的预算，最后按行裁剪结果。
+
+~~~powershell
+git diff v0.5.1 v0.5.2 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+本版本仍会执行最大步数，只在输出阶段裁剪。下一课将维护 active 行集合，在运行中跳过已经完成或预算耗尽的行。
+
+实测 Windows CPU、本地 SmolLM，专项 15 通过，全量 20 通过。

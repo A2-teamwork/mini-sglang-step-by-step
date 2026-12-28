@@ -56,7 +56,7 @@ class Scheduler:
                 request.state = State.RUNNING
             texts = self.engine.generate_batch_cached(
                 [request.prompt for request in pending],
-                max(request.count for request in pending),
+                [request.count for request in pending],
             )
             for request, text in zip(pending, texts):
                 request.text = text
