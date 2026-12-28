@@ -1,4 +1,103 @@
-# 从本地生成到部署
+# mini-sglang 源码教程 · 跟踪一次推理
+
+## v0.1.2 从 v0.1.1 的 HTTP 服务追到每轮 forward
+
+本节只加观察示例。学完可以解释三个问题：模型什么时候加载，为什么后续每轮只输入一个 token，以及流式客户端应该怎样拼接文字。
+
+### 1. 先看两条入口
+
+```mermaid
+flowchart TD
+    A[Python 调用 Engine.generate] --> E[Engine.encode]
+    B[HTTP 请求] --> C[FastAPI 路由] --> D[serve 校验与聊天模板] --> E
+    E --> F[Engine.decode]
+    F --> G[模型 forward 和 KV 缓存]
+    G --> H[选择下一个 token]
+    H --> I[TextStreamer 输出文本片段]
+    H -->|未结束，下一轮| G
+    I --> J[Python 拼接字符串]
+    I --> K[HTTP 拼接 JSON 或逐段发送 SSE]
+```
+
+| 阅读顺序 | 文件和符号 | 重点 |
+|---|---|---|
+| 1 | [pyproject.toml](../../pyproject.toml) 的 project.scripts | 安装后，mini-sglang 命令进入 server.main |
+| 2 | [server.py](../../src/mini_sglang/server.py) 的 main、create_app | 选设备、加载一次 Engine、注册路由，最后由 Uvicorn 监听端口 |
+| 3 | [engine.py](../../src/mini_sglang/engine.py) 的 Engine | 持有模型和分词器。每次 decode 调用都有独立的 cache 和文本缓冲 |
+| 4 | [server.py](../../src/mini_sglang/server.py) 的 serve、results、events | 处理请求、串行执行推理、返回普通 JSON 或 SSE |
+| 5 | [观察示例](../../examples/trace_decode.py) | 通过 PyTorch forward hook 读取输入宽度与缓存长度，结束后移除 hook |
+
+Transformers 负责加载权重、分词、模型内部的注意力计算、KV 存储和文本缓冲。mini-sglang 控制循环、传递缓存、选 token、判断停止和封装响应。Python 的 generate 会等到所有片段拼完才返回。HTTP 直接迭代 decode，因此能在结束前发送片段。
+
+### 2. 跑一遍再读循环
+
+在仓库根目录运行。已安装本项目时可跳过前两行。离线使用时，把 MODEL 改为已有的本地模型目录。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[test]"
+$env:MODEL = "HuggingFaceTB/SmolLM2-135M"
+.\.venv\Scripts\python.exe examples/trace_decode.py --model-path $env:MODEL --tokens 4
+```
+
+本机 SmolLM 基础模型，提示词为 The capital of France is。下面是实际输出，其他权重和分词器的数字与文字可能不同。
+
+```text
+prompt ids: [504, 3575, 282, 4649, 314]
+step=1 input=5 cache=5 text=' ' finish=None
+step=2 input=1 cache=6 text='' finish=None
+step=3 input=1 cache=7 text='Paris. ' finish=None
+step=4 input=1 cache=8 text='It is' finish=length
+matched Engine.generate: ' Paris. It is'
+```
+
+### 3. 对照 Engine.decode 逐行读
+
+1. **分词**。encode 产生形状为 [1, 5] 的整数张量。1 是请求数，5 是输入长度。输入长度加生成预算必须在上下文上限内。
+2. **预填充**。第一次传入完整提示，cache 初值为 None。模型为每层保存这 5 个位置的 Key 和 Value。result.logits[:, -1] 取最后位置对下一词的分数，形状为 [1, 词表大小]。
+3. **选词**。温度为零用 argmax，正温度用 softmax 和 multinomial。新 ids 形状为 [1, 1]。此时第一个新 token 已选出，还没有作为输入计算自己的 K/V。
+4. **增量解码**。第二轮传入该 token 和之前 5 个位置的缓存，注意力能访问全部历史，缓存增长到 6。第四轮结束时，模型读过原来的 5 个和前 3 个新 token。最后选出的第 4 个无需再送回模型，所以缓存长度是 8。
+5. **输出**。decode 每轮产出 (文本片段, 已选 token 数, 停止原因)。TextStreamer 可能等到词边界再交付文本，所以第 2 轮为空。遇到 EOS 返回 stop，达到预算返回 length，结束时调用 end 刷出剩余文本。
+
+试把 --tokens 改成 1。若提示仍是 5 个 token，只有一次预填充就能给出答案，缓存长度仍为 5。再换一条更长的提示，观察第一轮输入宽度变化。示例会自动检查后续输入宽度是否为 1，以及拼接文本是否和 generate 一致。没有 get_seq_length 的缓存会显示问号。
+
+### 4. 将同一条提示发到 HTTP
+
+在上面的 PowerShell 中启动，保留窗口。第二个窗口也在项目根目录运行。
+
+```powershell
+# 窗口 A
+.\.venv\Scripts\mini-sglang.exe --model-path $env:MODEL --device cpu --port 30000
+```
+
+```powershell
+# 窗口 B
+$base = "http://127.0.0.1:30000"
+Invoke-RestMethod "$base/health"
+$body = @{text="The capital of France is"; sampling_params=@{max_new_tokens=4; temperature=0}} | ConvertTo-Json
+Invoke-RestMethod "$base/generate" -Method Post -ContentType "application/json" -Body $body
+.\.venv\Scripts\python.exe tests/smoke.py
+```
+
+在相同模型上，第一条生成请求的 text 应与上一步一致。随后 [smoke.py](../../tests/smoke.py) 会另发 12 token 的请求，将流式补全拼起来与原生结果逐字比较。
+
+| 请求路径 | 输入 | 流式取值 | 客户端操作 |
+|---|---|---|---|
+| /generate | text、sampling_params.max_new_tokens | text | 用当前值覆盖 |
+| /v1/completions | model、prompt、max_tokens | choices[0].text | 追加 |
+| /v1/chat/completions | model、messages、max_tokens | choices[0].delta.content | 追加，需模型自带聊天模板 |
+
+例如原生两帧依次为 A、AB，最终显示 AB。若逐帧追加会错成 AAB。三种路径均可在请求顶层设置 stream 为 true，读到 [DONE] 停止。
+
+### 5. 两个请求同时进来会怎样
+
+results 持有 asyncio.Lock 迭代 decode。请求 A 生成期间，请求 B 可以完成校验和分词，但须等 A 释放锁才能开始推理。线程池让事件循环能处理其他工作。这里没有连续合批、跨请求共享前缀或分页调度。当前服务适合本机单模型实验。
+
+### 验收记录
+
+Windows CPU、本地 SmolLM、离线已安装依赖。观察示例通过，[引擎](../../tests/test_engine.py) 与 [服务](../../tests/test_server.py) 专项共 5 通过，全量 5 通过。真实端口 31469 验证 12 个生成 token、11 个补全事件，拼接一致。没有测试 CUDA 或真实聊天权重。只更新示例和文档，运行包仍为 0.1.1。
+
+---
 
 ## v0.1 初始版本
 
@@ -20,7 +119,7 @@ Windows CPU 用本地 SmolLM 验证 2 项通过，包括与 Transformers 贪心�
 
 ## v0.1.1 从 v0.1 的 Python 引擎到 HTTP 服务
 
-沿用 Engine.generate。命令行启动时只加载一次模型，FastAPI 收到请求后执行以下步骤。
+HTTP 与 Engine.generate 共用 encode 和 decode。命令行启动时只加载一次模型，FastAPI 收到请求后执行以下步骤。
 
 1. 将原生 sampling_params 或 OpenAI 风格的 max_tokens 转成生成参数。聊天先套用模型模板。
 2. 校验模型名和上下文长度，再获取单模型锁。每次推理有自己的 KV 缓存。
