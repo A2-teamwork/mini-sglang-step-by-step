@@ -1,9 +1,11 @@
 """Run from the repository root with python -m lessons.serve."""
 import os
+import json
 from threading import Lock
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .mini import Mini
@@ -26,6 +28,17 @@ def create_app(engine):
         with lock:
             return {"text": engine.generate(req.text, req.count, req.temperature,
                                              req.top_k, req.top_p)}
+
+    @app.post("/generate/stream")
+    def stream(req: Request):
+        def events():
+            with lock:
+                for piece in engine.stream(req.text, req.count, req.temperature,
+                                           req.top_k, req.top_p):
+                    yield "data: " + json.dumps({"text": piece}) + "\n\n"
+            yield "data: [DONE]\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream")
 
     return app
 
