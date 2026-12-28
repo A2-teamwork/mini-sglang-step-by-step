@@ -143,3 +143,17 @@ python -m pytest -q
 HTTP 的 `temperature`、`top_k`、`top_p` 字段会传给同一个采样函数。`top_k=1` 与贪心结果一致。当前没有随机种子、重复惩罚或 batch 级采样，下一步继续拆分服务响应和流式输出。
 
 实测 Windows CPU、本地 SmolLM，专项 6 通过，全量 11 通过。未测 CUDA 和吞吐性能。
+
+## v0.3.2 · 流式生成与 SSE
+
+**问题**。`generate` 只有所有 token 完成后才返回，客户端无法显示实时进度。新增 `Mini.stream`，每轮取出当前已解码文本相对上一轮的增量。HTTP 新增 `/generate/stream`，用 Server-Sent Events 发送 JSON 片段，最后发送 `data: [DONE]`。
+
+~~~powershell
+git diff v0.3.1 v0.3.2 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+测试将流式片段拼接后与 `generate` 对照，并通过 FastAPI TestClient 检查 SSE 结束标记。当前流式接口仍使用单模型锁，没有连续合批和断开客户端后的取消回收。
+
+实测 Windows CPU、本地 SmolLM，专项 7 通过，全量 12 通过。未测 CUDA 和吞吐性能。

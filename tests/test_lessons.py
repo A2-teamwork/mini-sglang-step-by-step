@@ -79,3 +79,20 @@ def test_http(mini):
         assert result.json() == {"text": mini.generate(PROMPT, 4)}
         for body in [{"text": " "}, {"text": PROMPT, "count": 257}]:
             assert client.post("/generate", json=body).status_code == 422
+
+
+def test_stream(mini):
+    pieces = list(mini.stream(PROMPT, 4, top_k=1))
+    assert "".join(pieces) == mini.generate(PROMPT, 4, top_k=1)
+
+    from fastapi.testclient import TestClient
+    from lessons.serve import create_app
+    with TestClient(create_app(mini)) as client:
+        response = client.post("/generate/stream", json={"text": PROMPT,
+                                                           "count": 4,
+                                                           "top_k": 1})
+        assert response.status_code == 200
+        lines = [line for line in response.text.splitlines() if line.startswith("data: ")]
+        assert lines[-1] == "data: [DONE]"
+        chunks = [__import__("json").loads(line[6:])["text"] for line in lines[:-1]]
+        assert "".join(chunks) == mini.generate(PROMPT, 4, top_k=1)

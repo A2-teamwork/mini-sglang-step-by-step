@@ -73,6 +73,15 @@ class Mini:
             tokens.append(token)
         return self.tokenizer.decode(tokens, skip_special_tokens=True)
 
+    def stream(self, prompt, count=4, temperature=0, top_k=0, top_p=1.0):
+        """Yield text fragments while the cached decoder is running."""
+        pieces = []
+        for token in self.cached(prompt, count, temperature, top_k, top_p):
+            pieces.append(token)
+            text = self.tokenizer.decode(pieces, skip_special_tokens=True)
+            previous = self.tokenizer.decode(pieces[:-1], skip_special_tokens=True)
+            yield text[len(previous):]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
