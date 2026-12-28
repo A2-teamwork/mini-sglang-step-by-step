@@ -297,3 +297,17 @@ python -m pytest -q
 这是动态 batch 的正确性参考实现，仍会重算 active 序列，没有复用 KV Cache。后续要把同样的 active-row 逻辑迁移到 cache batch，并测量实际 token 计算量。
 
 实测 Windows CPU、本地 SmolLM，专项 17 通过，全量 22 通过。
+
+## v0.6.0 · KV Cache Block Pool
+
+**问题**。模型返回的 KV Cache 还没有生命周期管理，调度器无法知道一个请求需要多少显存页。新增 `BlockPool`，按固定 `tokens_per_block` 将 token 预算换算成 block，支持 reserve、容量不足、release 和重复释放错误。
+
+~~~powershell
+git diff v0.5.4 v0.6.0 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+这是 CPU 上的资源模型，不存储真实 K/V 张量，也没有分页 attention。下一课将把 block allocation 绑定到请求生命周期。
+
+实测 Windows CPU、本地 SmolLM，专项 18 通过，全量 23 通过。
