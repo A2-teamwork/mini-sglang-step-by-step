@@ -183,3 +183,10 @@ def test_scheduler_respects_per_request_budget(mini):
     assert [request.text for request in requests] == [
         mini.generate(PROMPT, 2), mini.generate("The largest planet is", 4)]
     assert all(request.state == State.FINISHED for request in requests)
+
+
+def test_active_batch(mini):
+    prompts = [PROMPT, "The largest planet is"]
+    counts = [2, 4]
+    assert mini.generate_batch_active(prompts, counts) == [
+        mini.generate(prompts[0], 2), mini.generate(prompts[1], 4)]

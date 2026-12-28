@@ -269,3 +269,17 @@ python -m pytest -q
 本版本仍会执行最大步数，只在输出阶段裁剪。下一课将维护 active 行集合，在运行中跳过已经完成或预算耗尽的行。
 
 实测 Windows CPU、本地 SmolLM，专项 15 通过，全量 20 通过。
+
+## v0.5.3 · active 行与独立预算
+
+**问题**。v0.5.2 只在输出阶段裁剪短请求，无法表达 batch 中哪些请求仍然活跃。新增 `generate_batch_active`，维护请求原始顺序、每行生成预算和 active 行集合，结果按原顺序回填。
+
+~~~powershell
+git diff v0.5.2 v0.5.3 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+本版本先固定 active 行的数据结构和结果回填。KV cache 的行压缩、请求中途加入和真正的连续批处理仍未实现，后续会单独验证 cache batch 维度重排。
+
+实测 Windows CPU、本地 SmolLM，专项 16 通过，全量 21 通过。
