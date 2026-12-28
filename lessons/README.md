@@ -59,6 +59,17 @@ python -m pytest -q
 
 专项 22 通过，全量 27 通过。页表只保存整数映射，不包含 K/V tensor、attention kernel 或并发锁。
 
+## v0.7.0 · CPU 参考版 Paged Attention
+
+**问题**。页表只有映射还不能参与推理。`lessons/paged_attention.py` 根据页表收集逻辑 token 的 K/V，再执行缩放点积 attention，并用普通 gather 版本做逐元素对照。
+
+~~~powershell
+python -m pytest -q tests/test_lessons.py -k "page_table or paged_attention"
+python -m pytest -q
+~~~
+
+专项 23 通过，全量 28 通过。该实现为了教学先 gather 全部页，尚未使用 Triton、FlashAttention、GPU kernel 或真正的分页访存优化。
+
 
 
 ## v0.2.0 · 加载模型与分词

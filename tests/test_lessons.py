@@ -228,6 +228,25 @@ def test_page_table_maps_logical_tokens_to_slots():
         pool.page_table(7)
 
 
+def test_paged_attention_matches_gathered_attention():
+    from lessons.kv_manager import BlockPool
+    from lessons.paged_attention import paged_attention
+    torch.manual_seed(4)
+    pool = BlockPool(block_count=2, tokens_per_block=2)
+    allocation = pool.reserve(3, 3)
+    table = pool.page_table(3)
+    keys = torch.randn(2, 2, 2, 4)
+    values = torch.randn_like(keys)
+    query = torch.randn(2, 4)
+    actual = paged_attention(query, keys, values, table, 3)
+    gathered_k = torch.stack([keys[s.block, s.offset] for s in table.slots(3)])
+    gathered_v = torch.stack([values[s.block, s.offset] for s in table.slots(3)])
+    scores = torch.einsum("hd,thd->ht", query, gathered_k) / (4 ** 0.5)
+    expected = torch.einsum("ht,thd->hd", torch.softmax(scores, -1), gathered_v)
+    assert torch.allclose(actual, expected, atol=1e-6)
+    assert allocation.blocks == (0, 1)
+
+
 def test_scheduler_releases_blocks_on_cancel_and_finish(mini):
     from lessons.kv_manager import BlockPool
     from lessons.scheduler import Scheduler, State

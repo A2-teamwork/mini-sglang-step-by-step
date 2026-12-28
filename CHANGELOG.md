@@ -23,3 +23,4 @@
 - v0.6.0（前版 v0.5.4）增加 KV Cache BlockPool 分配与释放模型。专项 18 通过，全量 23 通过。尚未存储真实 K/V 张量。
 - v0.6.1（前版 v0.6.0）将 BlockPool 生命周期绑定到 Scheduler Request，提交时预留，取消、完成和异常时释放。专项 21 通过，全量 26 通过。`BlockPool` 仍不存储真实 K/V 张量。 [教程](lessons/README.md)
 - v0.6.2（前版 v0.6.1）增加 CPU 参考页表，将逻辑 token 映射到 block 和 offset。专项 22 通过，全量 27 通过。尚未存储真实 K/V 或实现 attention kernel。 [教程](lessons/README.md)
+- v0.7.0（前版 v0.6.2）增加 CPU 参考版 paged attention，用页表读取 K/V 并验证与普通 attention 一致。专项 23 通过，全量 28 通过。尚未实现 GPU kernel 或性能优化。 [教程](lessons/README.md)
