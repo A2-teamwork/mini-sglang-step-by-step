@@ -178,3 +178,6 @@ Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 bl
 ## mini-sglang-step-by-step v0.10.0
 
 新增 `/v1/chat/completions`，支持角色消息拼接并返回 assistant message。OpenAI 相关专项通过，全量 31 通过。当前使用简单文本格式，未调用模型自带 chat template。
+
+## v1.0.0 发布验收
+包元数据版本更新为 1.0.0。执行 docs/RELEASE_v1.0.0.md 中的离线命令，专项与全量均应为 31 项通过。
