@@ -70,6 +70,17 @@ python -m pytest -q
 
 专项 23 通过，全量 28 通过。该实现为了教学先 gather 全部页，尚未使用 Triton、FlashAttention、GPU kernel 或真正的分页访存优化。
 
+## v0.8.0 · Prefix Cache 与最长前缀复用
+
+**问题**。多个请求常共享 system prompt，重复 prefill 会浪费计算。`PrefixCache` 以 token tuple 为键，执行最长前缀查找，使用引用计数保护正在使用的条目，并在容量超限时做简单 LRU 淘汰。
+
+~~~powershell
+python -m pytest -q tests/test_lessons.py -k "prefix_cache"
+python -m pytest -q
+~~~
+
+专项 24 通过，全量 29 通过。缓存值仍是教学对象，不与模型真实 KV tensor 自动绑定，也没有 radix tree 的节点级共享和并发锁。
+
 
 
 ## v0.2.0 · 加载模型与分词

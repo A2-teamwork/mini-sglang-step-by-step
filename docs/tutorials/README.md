@@ -166,3 +166,7 @@ Windows CPU、本地 SmolLM 实测专项 7 通过，全量 26 通过。当前 bl
 ## mini-sglang-step-by-step v0.7.0
 
 `lessons/paged_attention.py` 使用页表读取 K/V，并与 `scaled_dot_product_attention` 的 gather 结果比较。专项 1 个 paged attention 测试通过，全量 28 通过。它是 CPU 正确性参考，不代表生产吞吐。
+
+## mini-sglang-step-by-step v0.8.0
+
+`PrefixCache` 支持最长 token 前缀命中、引用计数和容量淘汰。专项 1 个 Prefix Cache 测试通过，全量 29 通过。尚未把命中结果接入模型 KV tensor。

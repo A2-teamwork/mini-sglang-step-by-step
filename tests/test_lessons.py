@@ -247,6 +247,21 @@ def test_paged_attention_matches_gathered_attention():
     assert allocation.blocks == (0, 1)
 
 
+def test_prefix_cache_longest_match_and_lru():
+    from lessons.prefix_cache import PrefixCache
+    cache = PrefixCache(capacity=2)
+    cache.insert([1, 2], "system")
+    cache.insert([1, 2, 3], "long")
+    assert cache.lookup([1, 2, 3, 9]).value == "long"
+    assert cache.lookup([1, 2, 8]).value == "system"
+    held = cache.acquire([1, 2, 3])
+    cache.insert([7], "new")
+    assert cache.lookup([1, 2, 3]).value == "long"
+    cache.release(held.tokens)
+    with pytest.raises(ValueError):
+        cache.release(held.tokens)
+
+
 def test_scheduler_releases_blocks_on_cancel_and_finish(mini):
     from lessons.kv_manager import BlockPool
     from lessons.scheduler import Scheduler, State
