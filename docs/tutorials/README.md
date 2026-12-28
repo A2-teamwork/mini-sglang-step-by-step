@@ -1,4 +1,5 @@
 ## 逐版实现
+- v0.2.0 → v0.2.1 · 手写贪心解码。专项 2 通过，全量 7 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [动手教程](../../lessons/README.md)
 - v0.1.2 → v0.2.0 · 加载模型与分词。专项 1 通过，全量 6 通过。复现用 python lessons/mini.py 和 python -m pytest -q tests/test_lessons.py。 [动手教程](../../lessons/README.md)
 
 # mini-sglang 源码教程 · 跟踪一次推理
