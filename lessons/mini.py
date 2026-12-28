@@ -206,6 +206,44 @@ class Mini:
         return [self.tokenizer.decode(tokens, skip_special_tokens=True)
                 for tokens in generated]
 
+    @torch.inference_mode()
+    def generate_batch_compact(self, prompts, counts):
+        """Compact finished rows between decoding rounds.
+
+        This first dynamic version recomputes active sequences. It makes the
+        scheduler boundary visible before cache-row compaction is introduced.
+        """
+        if not prompts or len(prompts) != len(counts):
+            raise ValueError("prompts and counts must have the same non-zero length")
+        if any(not prompt.strip() or not 1 <= value <= 256 for prompt, value in zip(prompts, counts)):
+            raise ValueError("invalid prompt or count")
+        active = list(range(len(prompts)))
+        sequences = [self.encode(prompt) for prompt in prompts]
+        generated = [[] for _ in prompts]
+        remaining = list(counts)
+        while active:
+            rows = [sequences[index][0] for index in active]
+            width = max(row.shape[0] for row in rows)
+            pad = self.tokenizer.pad_token_id or 0
+            batch = torch.full((len(rows), width), pad, dtype=rows[0].dtype)
+            mask = torch.zeros_like(batch)
+            for local, row in enumerate(rows):
+                batch[local, -row.shape[0]:] = row
+                mask[local, -row.shape[0]:] = 1
+            logits = self.model(batch, attention_mask=mask).logits[:, -1]
+            next_ids = logits.argmax(dim=-1).tolist()
+            next_active = []
+            for local, index in enumerate(active):
+                generated[index].append(next_ids[local])
+                sequences[index] = torch.cat([
+                    sequences[index], torch.tensor([[next_ids[local]]])], dim=1)
+                remaining[index] -= 1
+                if remaining[index] > 0:
+                    next_active.append(index)
+            active = next_active
+        return [self.tokenizer.decode(tokens, skip_special_tokens=True)
+                for tokens in generated]
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
