@@ -46,3 +46,19 @@ class Scheduler:
             request.text = self.engine.generate(request.prompt, request.count)
             request.state = State.FINISHED
         return list(self._queue)
+
+    def run_batch(self):
+        """Execute all waiting requests in one static cached batch."""
+        pending = [request for request in self._queue
+                   if request.state == State.WAITING]
+        if pending:
+            for request in pending:
+                request.state = State.RUNNING
+            texts = self.engine.generate_batch_cached(
+                [request.prompt for request in pending],
+                max(request.count for request in pending),
+            )
+            for request, text in zip(pending, texts):
+                request.text = text
+                request.state = State.FINISHED
+        return list(self._queue)

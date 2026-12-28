@@ -161,3 +161,14 @@ def test_scheduler_lifecycle(mini):
         (State.CANCELLED, ""),
     ]
     assert not scheduler.cancel(first.request_id)
+
+
+def test_scheduler_batch_execution(mini):
+    from lessons.scheduler import Scheduler, State
+    scheduler = Scheduler(mini)
+    scheduler.submit(PROMPT, 4)
+    scheduler.submit("The largest planet is", 4)
+    requests = scheduler.run_batch()
+    assert all(request.state == State.FINISHED for request in requests)
+    assert [request.text for request in requests] == mini.generate_batch_cached(
+        [PROMPT, "The largest planet is"], 4)

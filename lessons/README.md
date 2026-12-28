@@ -241,3 +241,17 @@ python -m pytest -q
 当前调度器仍逐请求调用 `engine.generate`，没有合批和公平调度。它的作用是先固定请求状态机，下一课再替换执行策略。
 
 实测 Windows CPU、本地 SmolLM，专项 13 通过，全量 18 通过。
+
+## v0.5.1 · 调度器驱动批量执行
+
+**问题**。v0.5.0 的队列虽然有状态，却仍逐请求调用引擎。`run_batch` 收集所有 WAITING 请求，统一标记 RUNNING，再调用 `generate_batch_cached`，最后把每一行文本写回对应 Request。
+
+~~~powershell
+git diff v0.5.0 v0.5.1 -- lessons/ tests/test_lessons.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+当前批次仍使用相同的最大生成步数，结果按请求顺序映射。不同预算和完成行释放将在 continuous batching 章节处理。
+
+实测 Windows CPU、本地 SmolLM，专项 14 通过，全量 19 通过。
