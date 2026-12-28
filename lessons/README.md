@@ -54,3 +54,25 @@ python -m pytest -q
 ~~~
 
 实测专项 2 通过，全量 7 通过。示例在 CPU 运行。
+
+## v0.2.2 · 用 KV 缓存做增量解码
+
+**问题**。哪些计算能跨轮保留？第一轮用完整提示做 prefill，模型返回每层已有位置的 K 和 V。把 past_key_values 传给下一轮，仅将刚选出的 token 作为 input_ids。每个请求开始时重新设置 cache = None。
+
+| 第几轮 | greedy 输入长度 | cached 输入长度 | forward 后缓存长度 |
+|---|---:|---:|---:|
+| 1 | 5 | 5 | 5 |
+| 2 | 6 | 1 | 6 |
+| 3 | 7 | 1 | 7 |
+| 4 | 8 | 1 | 8 |
+
+**验收**。用 yield 逐个交付 ID。test_cache 注册一个观察钩子，检查输入宽度，同时对比上节的四个 ID。两条路径都得到 [7042, 30, 657, 314]。本例从 26 个输入位置降到 8 个，注意力仍要读取历史，不能据此推算延迟收益。
+
+~~~powershell
+git diff v0.2.1 v0.2.2 -- lessons/mini.py tests/test_lessons.py
+python lessons/mini.py
+python -m pytest -q tests/test_lessons.py
+python -m pytest -q
+~~~
+
+实测专项 3 通过，全量 8 通过。示例在 CPU 运行。

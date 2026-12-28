@@ -27,8 +27,20 @@ class Mini:
             ids = torch.cat([ids, token], dim=1)
         return ids[:, start:]
 
+
+    @torch.inference_mode()
+    def cached(self, prompt, count):
+        ids = self.encode(prompt)
+        cache = None
+        for _ in range(count):
+            out = self.model(input_ids=ids, past_key_values=cache, use_cache=True)
+            cache = out.past_key_values
+            ids = out.logits[:, -1].argmax(dim=-1, keepdim=True)
+            yield ids.item()
+
 if __name__ == "__main__":
     mini = Mini(os.getenv("MODEL", "hf-internal-testing/tiny-random-gpt2"))
     prompt = "The capital of France is"
     print("prompt ids:", mini.encode(prompt).tolist())
     print("greedy ids:", mini.greedy(prompt, 4).tolist())
+    print("cached ids:", list(mini.cached(prompt, 4)))
