@@ -45,4 +45,18 @@ $body = @{model="local"; messages=@(@{role="user";content="What is a KV cache?"}
 
 [Python 示例、流式协议与验收](docs/tutorials/README.md) · [版本记录](CHANGELOG.md)
 
+## 推送到 GitHub
+
+先在 `pitmates` 和 `a2-teamwork` 下分别创建同名空仓库 `mini-sglang-step-by-step`，再在本机完成 GitHub HTTPS 认证。仓库根目录执行以下脚本即可推送 `main`、`develop` 和全部版本标签。
+
+```powershell
+.\scripts\push-to-github.ps1
+```
+
+脚本不会创建远程仓库，不会保存密码或令牌。也可以指定其他组织或仓库名。
+
+```powershell
+.\scripts\push-to-github.ps1 -RepositoryName "mini-sglang-step-by-step" -Owners @("pitmates", "a2-teamwork")
+```
+
 当前稳定标签为 v1.0.0。这是面向学习和单设备部署的精简实现，不等同于生产版 SGLang。
